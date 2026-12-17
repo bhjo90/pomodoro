@@ -179,6 +179,15 @@ export function summarize(records, period, date) {
   };
 }
 
+/** 그 해 1~12월의 합계 (분). */
+export function monthTotals(records, year) {
+  const totals = Array(12).fill(0);
+  for (const r of records) {
+    if (r.start.slice(0, 4) === year) totals[Number(r.start.slice(5, 7)) - 1] += r.minutes;
+  }
+  return totals;
+}
+
 /** 게임을 뺀 완주율. 뽀모도로가 없으면 null. */
 export function completionRate(s) {
   const pomodoros = s.sessions - s.tracked;

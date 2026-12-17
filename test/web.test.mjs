@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { appendCsv, bounds, completeRecord, merge, parseCsv, previous, stopRecord, suggestions, summarize } from '../core.js';
+import { appendCsv, bounds, completeRecord, merge, monthTotals, parseCsv, previous, stopRecord, suggestions, summarize } from '../core.js';
 import { Shared } from '../shared.js';
 
 process.env.TZ = 'Asia/Seoul';
@@ -27,6 +27,16 @@ test('기간 경계', () => {
   assert.deepEqual(bounds('month', '2026-12-31'), ['2026-12-01', '2027-01-01']);
   assert.deepEqual(bounds('week', '2026-11-08'), ['2026-11-02', '2026-11-09']);
   assert.equal(previous('month', '2026-01-10'), '2025-12-31');
+});
+
+test('달마다 합계는 그 달 통계와 같다', () => {
+  const on = (date, minutes) => ({ start: `${date}T23:30:00+09:00`, end: '', minutes, task: 'a', status: 'tracked' });
+  const records = [on('2025-12-31', 5), on('2026-01-01', 10), on('2026-11-30', 20), on('2026-11-01', 3), on('2026-12-31', 40)];
+  const totals = monthTotals(records, '2026');
+  assert.deepEqual(totals, [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 40]);
+  totals.forEach((total, i) => {
+    assert.equal(total, summarize(records, 'month', `2026-${String(i + 1).padStart(2, '0')}-01`).total);
+  });
 });
 
 const session = { task: '논문, "수정"', start: '2026-12-17T09:00:00+09:00', device: 'web' };

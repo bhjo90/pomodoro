@@ -35,10 +35,22 @@ button.link { border: 0; padding: 0 4px; min-height: 0; text-decoration: underli
 .recent { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 .recent button { font-size: 13px; padding: 4px 10px; min-height: 32px; }
 
-.loading :is(nav, .tiles, .charts) { visibility: hidden; }
+.loading :is(nav, .months, .tiles, .charts) { visibility: hidden; }
 nav { display: flex; align-items: center; gap: 6px; margin: 14px 0; }
 nav button[aria-pressed="true"] { background: var(--hover); font-weight: 600; }
-nav span { margin-left: 8px; }
+nav span { margin: 0 4px 0 8px; }
+nav .step { border: 0; font-size: 20px; line-height: 1; padding: 0; min-width: 36px; }
+nav #earlier { margin-left: 8px; }
+nav #earlier + span { margin: 0; }
+
+/* 달마다 막대 하나. 막대 높이는 그 해에서 가장 긴 달을 기준으로 한다. */
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-bottom: 14px; }
+.months button { display: grid; grid-template-rows: 44px auto auto; justify-items: center; gap: 1px; padding: 6px 2px; border-color: transparent; line-height: 1.35; }
+.months button[aria-pressed="true"] { border-color: var(--text); background: var(--hover); }
+.months i { align-self: end; width: 16px; border-radius: 3px 3px 0 0; background: var(--c3); }
+.months button[aria-pressed="true"] i { background: var(--text); }
+.months b { font-weight: 600; font-size: 13px; }
+.months span { font-size: 12px; color: var(--weak); white-space: nowrap; }
 
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
 .tile { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
@@ -71,6 +83,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .tile:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
+  .months { grid-template-columns: repeat(6, 1fr); }
+  .months button { grid-template-rows: 28px auto auto; }
   .timer { column-gap: 12px; }
   .clock { font-size: 42px; }
   .task { flex-basis: 80px; }
