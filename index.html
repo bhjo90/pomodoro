@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://api.dropboxapi.com https://content.dropboxapi.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1b1b">
+  <title>뽀모도로</title>
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="login" hidden>
+    <h1>뽀모도로</h1>
+    <p>기록은 본인 Dropbox의 앱 폴더에 저장됩니다.</p>
+    <button id="connect" class="primary">Dropbox 연결</button>
+    <p id="login-error" role="alert"></p>
+  </main>
+
+  <main id="app" hidden>
+    <section id="running" class="timer" hidden>
+      <div id="clock" class="clock" role="timer"></div>
+      <div class="task">
+        <strong id="task"></strong>
+        <span id="due" class="weak"></span>
+      </div>
+      <button id="stop" class="primary">정지</button>
+    </section>
+    <form id="idle" class="timer" hidden>
+      <input id="input" type="text" placeholder="업무명" aria-label="업무명" autocomplete="off" enterkeyhint="go">
+      <button id="start" class="primary">시작</button>
+      <div id="recent" class="recent"></div>
+    </form>
+
+    <nav>
+      <button data-period="day">일</button>
+      <button data-period="week">주</button>
+      <button data-period="month">월</button>
+      <span id="period-title" class="weak"></span>
+    </nav>
+
+    <section class="tiles" id="tiles"></section>
+
+    <div class="charts">
+      <section>
+        <h2>업무별 시간</h2>
+        <div id="pie"></div>
+        <table id="legend"></table>
+        <p id="others" class="weak small"></p>
+      </section>
+      <section>
+        <h2 id="bars-title"></h2>
+        <div id="bars"></div>
+      </section>
+    </div>
+
+    <footer class="weak small">
+      <span id="status" role="status"></span>
+      <button id="disconnect" class="link">연결 해제</button>
+    </footer>
+  </main>
+
+  <div id="tip" role="tooltip" hidden></div>
+</body>
+</html>
