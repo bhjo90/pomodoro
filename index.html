@@ -42,11 +42,13 @@
       <button data-period="day">일</button>
       <button data-period="week">주</button>
       <button data-period="month">월</button>
-      <button id="earlier" class="step" aria-label="이전 달">‹</button>
-      <span id="period-title" class="weak"></span>
-      <button id="later" class="step" aria-label="다음 달">›</button>
+      <div class="stepper">
+        <button id="earlier" aria-label="이전 기간">‹</button>
+        <span id="period-title" class="weak"></span>
+        <button id="later" aria-label="다음 기간">›</button>
+      </div>
     </nav>
-    <section id="months" class="months" aria-label="월 고르기"></section>
+    <section id="picks" class="picks" aria-label="기간 고르기"></section>
 
     <section class="tiles" id="tiles"></section>
 

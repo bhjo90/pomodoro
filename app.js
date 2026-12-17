@@ -2,7 +2,7 @@
 
 import * as dropbox from './dropbox.js';
 import { bars, fmtMin, hideTip, pie } from './charts.js';
-import { addDays, bounds, completionRate, dueMs, localDate, monthTotals, previous, suggestions, summarize, TOP_N, weekday } from './core.js';
+import { addDays, bounds, choices, completionRate, dueMs, localDate, previous, suggestions, summarize, TOP_N, weekday } from './core.js';
 import { Shared } from './shared.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,7 +12,7 @@ const HIDDEN_POLL_MS = 60000;
 
 const shared = new Shared(dropbox, localStorage);
 let period = 'day';
-let pickedMonth = null; // 월 탭에서 고른 달 'YYYY-MM'. null이면 이번 달.
+let picked = null; // 고른 기간의 첫날. null이면 오늘·이번 주·이번 달.
 let lastSync = 0;
 let syncing = false;
 let message = '';
@@ -160,43 +160,57 @@ function bucketName(start, i) {
   return period === 'week' ? `${WEEKDAYS[i]} ${Number(date.slice(5, 7))}/${Number(date.slice(8))}` : monthDay(date);
 }
 
-// ---------- 월 고르기 ----------
+// ---------- 기간 고르기 ----------
 
-const monthButtons = Array.from({ length: 12 }, (_, i) => {
+const pickButtons = Array.from({ length: 12 }, () => {
   const button = document.createElement('button');
-  button.append(document.createElement('i'), Object.assign(document.createElement('b'), { textContent: `${i + 1}월` }),
-    document.createElement('span'));
-  $('months').append(button);
+  button.append(...['i', 'b', 'span'].map((tag) => document.createElement(tag)));
+  $('picks').append(button);
   return button;
 });
 
-function pickMonth(month) {
-  pickedMonth = month;
+function pickLabel(start, ago) {
+  if (period === 'day') return ago ? `${WEEKDAYS[weekday(start)]} ${Number(start.slice(8))}일` : '오늘';
+  if (period === 'week') return ['이번 주', '지난주'][ago] ?? `${ago}주 전`;
+  return `${Number(start.slice(5, 7))}월`;
+}
+
+function shortMin(min) {
+  if (min < 60) return min ? `${min}분` : '–';
+  return `${min < 600 ? Number((min / 60).toFixed(1)) : Math.round(min / 60)}시간`;
+}
+
+/** 지금을 고르면 null로 두어, 날이 바뀔 때 새 날로 따라간다. */
+function pick(start) {
+  picked = start === bounds(period, localDate(Date.now()))[0] ? null : start;
   draw();
 }
 
-/** `month`가 든 해의 열두 달을 그린다. 첫 기록이 있는 달부터 이번 달까지 고를 수 있다. */
-function drawMonths(records, month) {
-  const now = localDate(Date.now()).slice(0, 7);
-  const first = records[0]?.start.slice(0, 7) ?? now;
-  const year = month.slice(0, 4);
-  const totals = monthTotals(records, year);
+/** 고를 수 있는 기간마다 막대 하나를 그린다. 월은 첫 기록이 있는 달까지 거슬러 간다. */
+function drawPicks(records, start, today) {
+  const now = bounds(period, today)[0];
+  const starts = choices(period, start, today);
+  const first = period === 'month' ? bounds('month', records[0]?.start.slice(0, 10) ?? today)[0] : starts[0];
+  const totals = starts.map((date) => summarize(records, period, date).total);
   const longest = Math.max(1, ...totals);
-  monthButtons.forEach((button, i) => {
-    const [bar, , total] = button.children;
-    const target = `${year}-${String(i + 1).padStart(2, '0')}`;
-    const min = totals[i];
+  $('picks').classList.toggle('months', period === 'month');
+  pickButtons.forEach((button, i) => {
+    button.hidden = i >= starts.length;
+    if (button.hidden) return;
+    const [bar, name, total] = button.children;
+    const target = starts[i], min = totals[i];
     bar.style.height = min ? `${Math.max(5, 100 * min / longest)}%` : '0';
-    total.textContent = !min ? '–' : min < 60 ? `${min}분` : `${Math.round(min / 60)}시간`;
+    name.textContent = pickLabel(target, starts.length - 1 - i);
+    total.textContent = shortMin(min);
     button.disabled = target < first || target > now;
-    button.setAttribute('aria-pressed', target === month);
-    button.setAttribute('aria-label', `${year}년 ${i + 1}월 ${fmtMin(min)}`);
-    button.onclick = () => pickMonth(target);
+    button.setAttribute('aria-pressed', target === start);
+    button.setAttribute('aria-label', `${periodTitle(target)} ${fmtMin(min)}`);
+    button.onclick = () => pick(target);
   });
-  $('earlier').disabled = month <= first;
-  $('later').disabled = month >= now;
-  $('earlier').onclick = () => pickMonth(previous('month', `${month}-01`).slice(0, 7));
-  $('later').onclick = () => pickMonth(bounds('month', `${month}-01`)[1].slice(0, 7));
+  $('earlier').disabled = start <= first;
+  $('later').disabled = start >= now;
+  $('earlier').onclick = () => pick(bounds(period, previous(period, start))[0]);
+  $('later').onclick = () => pick(bounds(period, start)[1]);
 }
 
 function drawLegend(s, names) {
@@ -217,12 +231,13 @@ function drawLegend(s, names) {
 
 function drawStats() {
   const today = drawnDate = localDate(Date.now());
-  const picked = period === 'month' && pickedMonth !== null && pickedMonth !== today.slice(0, 7);
-  const date = picked ? `${pickedMonth}-01` : today;
+  const date = picked ?? today;
   const records = shared.records;
   const s = summarize(records, period, date);
   const before = summarize(records, period, previous(period, date));
-  const beforeName = picked ? `${Number(previous(period, date).slice(5, 7))}월` : { day: '어제', week: '지난주', month: '지난달' }[period];
+  const beforeName = (picked
+    ? { day: '전날', week: '전주', month: `${Number(previous(period, date).slice(5, 7))}월` }
+    : { day: '어제', week: '지난주', month: '지난달' })[period];
   const rate = completionRate(s);
   const names = [...Array.from({ length: TOP_N }, (_, i) => s.top[i] ?? ''), '기타'];
 
@@ -230,8 +245,7 @@ function drawStats() {
     button.setAttribute('aria-pressed', button.dataset.period === period);
   }
   $('period-title').textContent = periodTitle(date);
-  for (const id of ['months', 'earlier', 'later']) $(id).hidden = period !== 'month';
-  if (period === 'month') drawMonths(records, date.slice(0, 7));
+  drawPicks(records, bounds(period, date)[0], today);
   $('tiles').replaceChildren(
     tile('작업 시간', fmtMin(s.total), `${s.sessions}세션`),
     tile('완주율', rate === null ? '–' : `${Math.round(100 * rate)}%`, `뽀모도로 ${s.sessions - s.tracked}세션 중 ${s.completed} 완주`),
@@ -261,7 +275,7 @@ function draw() {
   drawClock(Date.now());
   drawStatus();
   // 10초마다 같은 그래프를 다시 그리면 툴팁이 사라지므로, 바뀐 것이 있을 때만 그린다.
-  const state = JSON.stringify([shared.records, period, pickedMonth, localDate(Date.now()), $('bars').clientWidth]);
+  const state = JSON.stringify([shared.records, period, picked, localDate(Date.now()), $('bars').clientWidth]);
   if (state === drawn) return;
   drawn = state;
   drawStats();
@@ -299,7 +313,7 @@ $('disconnect').onclick = async () => {
 };
 for (const button of document.querySelectorAll('[data-period]')) {
   // 탭을 누르면 늘 지금(오늘·이번 주·이번 달)으로 돌아온다.
-  button.onclick = () => { period = button.dataset.period; pickedMonth = null; draw(); };
+  button.onclick = () => { period = button.dataset.period; picked = null; draw(); };
 }
 addEventListener('resize', draw);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden && !syncing) refresh(); });

@@ -4,6 +4,7 @@
 export const SESSION_MINUTES = 60;
 export const MIN_KEEP_MINUTES = 5;
 export const TOP_N = 3;
+export const RECENT = 5; // 일·주 탭에서 거슬러 볼 수 있는 기간 수
 
 const HEADER = ['start', 'end', 'minutes', 'task', 'status'];
 const STATUSES = ['completed', 'stopped', 'tracked'];
@@ -179,13 +180,12 @@ export function summarize(records, period, date) {
   };
 }
 
-/** 그 해 1~12월의 합계 (분). */
-export function monthTotals(records, year) {
-  const totals = Array(12).fill(0);
-  for (const r of records) {
-    if (r.start.slice(0, 4) === year) totals[Number(r.start.slice(5, 7)) - 1] += r.minutes;
-  }
-  return totals;
+/** 나란히 보여 줄 기간들의 첫날. 일·주는 지금과 그 앞 다섯, 월은 `date`가 든 해의 열두 달. */
+export function choices(period, date, today) {
+  if (period === 'month') return Array.from({ length: 12 }, (_, i) => `${date.slice(0, 4)}-${pad(i + 1)}-01`);
+  const starts = [bounds(period, today)[0]];
+  while (starts.length <= RECENT) starts.unshift(bounds(period, previous(period, starts[0]))[0]);
+  return starts;
 }
 
 /** 게임을 뺀 완주율. 뽀모도로가 없으면 null. */
